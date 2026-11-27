@@ -1,0 +1,985 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Duel Nekat</title>
+    <style>
+      :root {
+        --bg: #000000;
+        --surface: #101010;
+        --surface-2: #1a1a1a;
+        --line: #2a2a2a;
+        --text: #f2f2f2;
+        --muted: #9a9a9a;
+        --green: #00e676;
+        --green-dim: #8fae94;
+        --red: #ff453a;
+        --amber: #ffb340;
+        color-scheme: dark;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        min-height: 100dvh;
+      }
+      .wrap {
+        max-width: 480px;
+        margin: 0 auto;
+        padding: 20px 18px 28px;
+        display: flex;
+        flex-direction: column;
+        min-height: 100dvh;
+      }
+      .hidden { display: none !important; }
+      button {
+        font: inherit;
+        border: 0;
+        cursor: pointer;
+        border-radius: 10px;
+        min-height: 52px;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button:disabled { opacity: 0.35; cursor: not-allowed; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+      /* ---------- Home ---------- */
+      .game-title {
+        font-size: 52px;
+        font-weight: 900;
+        letter-spacing: -1px;
+        line-height: 0.95;
+        margin: 34px 0 10px;
+        text-transform: uppercase;
+      }
+      .game-title .nekat { color: var(--green); }
+      .tagline {
+        color: var(--muted);
+        font-size: 16px;
+        line-height: 1.45;
+        margin: 0 0 34px;
+        max-width: 34ch;
+      }
+      .btn-primary {
+        background: var(--green);
+        color: #00130a;
+        font-weight: 800;
+        font-size: 19px;
+        width: 100%;
+        min-height: 60px;
+      }
+      .btn-primary:active { filter: brightness(1.15); }
+      .divider {
+        display: flex; align-items: center; gap: 12px;
+        color: var(--muted); font-size: 13px;
+        margin: 26px 0 14px;
+        text-transform: uppercase; letter-spacing: 1.5px;
+      }
+      .divider::before, .divider::after {
+        content: ""; flex: 1; height: 1px; background: var(--line);
+      }
+      .join-row { display: flex; gap: 10px; }
+      .code-input {
+        flex: 1;
+        min-width: 0;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        color: var(--text);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: 6px;
+        text-transform: uppercase;
+        text-align: center;
+        padding: 10px 8px;
+        min-height: 60px;
+      }
+      .code-input::placeholder { color: #555; letter-spacing: 6px; }
+      .code-input:focus { outline: 2px solid var(--green); outline-offset: 1px; }
+      .btn-join {
+        background: var(--surface-2);
+        color: var(--text);
+        border: 1px solid var(--line);
+        font-weight: 700;
+        font-size: 17px;
+        padding: 0 22px;
+        min-height: 60px;
+      }
+      .msg {
+        margin-top: 16px;
+        font-size: 15px;
+        line-height: 1.45;
+        min-height: 22px;
+      }
+      .msg.error { color: var(--red); }
+      .msg.info { color: var(--amber); }
+      .footer-note {
+        margin-top: auto;
+        padding-top: 28px;
+        color: #666;
+        font-size: 12.5px;
+        line-height: 1.5;
+      }
+
+      /* ---------- Lobby ---------- */
+      .lobby-label {
+        color: var(--muted);
+        font-size: 14px;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        margin-top: 30px;
+      }
+      .room-code {
+        font-size: 84px;
+        font-weight: 800;
+        letter-spacing: 10px;
+        line-height: 1.1;
+        margin: 6px 0 4px;
+      }
+      .lobby-status { font-size: 18px; color: var(--muted); margin: 10px 0 30px; }
+      .lobby-status .dot {
+        display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+        background: var(--amber); margin-right: 8px;
+        animation: pulse 1.1s ease-in-out infinite;
+      }
+      .lobby-status .dot.on { background: var(--green); animation: none; }
+      @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+      .btn-ghost {
+        background: transparent;
+        color: var(--muted);
+        border: 1px solid var(--line);
+        font-weight: 600;
+        font-size: 16px;
+        width: 100%;
+      }
+
+      /* ---------- Game ---------- */
+      .scorebar {
+        display: flex;
+        align-items: stretch;
+        gap: 10px;
+        margin-top: 6px;
+      }
+      .score {
+        flex: 1;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px 14px;
+      }
+      .score .who { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; }
+      .score .coins { font-size: 34px; font-weight: 800; line-height: 1.15; }
+      .score .coins small { font-size: 14px; color: var(--muted); font-weight: 600; }
+      .score.me { border-color: #2f4a38; }
+      .round-label {
+        text-align: center;
+        color: var(--muted);
+        font-size: 14px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin: 16px 0 4px;
+      }
+      .pot-label { text-align: center; font-size: 15px; color: var(--amber); min-height: 20px; font-weight: 700; }
+
+      .phase-area {
+        margin-top: 10px;
+        border-radius: 14px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        min-height: 148px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 18px 16px;
+        transition: background 0.08s linear, border-color 0.08s linear;
+      }
+      .phase-area.signal-on { background: #003d1e; border-color: var(--green); }
+      .phase-area.fake-on { background: #26221a; border-color: #6b5a2e; }
+      .phase-big { font-size: 40px; font-weight: 900; letter-spacing: 0.5px; line-height: 1.05; }
+      .phase-big.green { color: var(--green); }
+      .phase-big.red { color: var(--red); }
+      .phase-big.fake { color: var(--green-dim); }
+      .phase-sub { color: var(--muted); font-size: 15px; margin-top: 8px; line-height: 1.45; }
+      .phase-sub b { color: var(--text); }
+
+      .bet-row { display: flex; gap: 10px; margin-top: 14px; }
+      .bet-btn {
+        flex: 1;
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        color: var(--text);
+        font-size: 24px;
+        font-weight: 800;
+        min-height: 64px;
+      }
+      .bet-btn small { display: block; font-size: 12px; color: var(--muted); font-weight: 600; }
+      .bet-btn.picked { background: var(--green); color: #00130a; border-color: var(--green); }
+      .bet-btn.picked small { color: #003d1e; }
+      .bet-status { text-align: center; color: var(--muted); font-size: 14px; margin-top: 10px; min-height: 20px; }
+
+      .tap-btn {
+        width: 100%;
+        min-height: 128px;
+        margin-top: 14px;
+        font-size: 44px;
+        font-weight: 900;
+        letter-spacing: 2px;
+        background: var(--surface-2);
+        border: 2px solid var(--line);
+        color: var(--muted);
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .tap-btn.armed { background: #2b2b2b; color: var(--text); border-color: #444; }
+      .tap-btn.live { background: var(--green); color: #00130a; border-color: var(--green); }
+      .tap-btn:active { filter: brightness(1.2); }
+
+      .fake-btn {
+        width: 100%;
+        margin-top: 10px;
+        background: transparent;
+        border: 1px dashed #6b5a2e;
+        color: var(--amber);
+        font-weight: 700;
+        font-size: 16px;
+        min-height: 52px;
+      }
+      .fake-btn:disabled { border-color: var(--line); color: #555; }
+
+      /* ---------- End ---------- */
+      .end-banner { font-size: 44px; font-weight: 900; line-height: 1.05; margin-top: 40px; }
+      .end-banner.win { color: var(--green); }
+      .end-banner.lose { color: var(--red); }
+      .end-sub { color: var(--muted); font-size: 17px; margin: 10px 0 30px; line-height: 1.5; }
+      .end-actions { display: flex; flex-direction: column; gap: 10px; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .lobby-status .dot { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <!-- HOME -->
+      <section id="screen-home">
+        <h1 class="game-title">Duel<br /><span class="nekat">Nekat</span></h1>
+        <p class="tagline">Duel refleks taruhan koin. Pasang taruhan, tahan jempolmu, dan jangan sampai kena tipu sinyal palsu lawan.</p>
+
+        <button class="btn-primary" id="btn-create">Buat Room</button>
+
+        <div class="divider">atau gabung</div>
+        <div class="join-row">
+          <input class="code-input" id="input-code" maxlength="4" placeholder="KODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kode room" />
+          <button class="btn-join" id="btn-join">Gabung</button>
+        </div>
+
+        <p class="msg" id="home-msg" role="status"></p>
+
+        <p class="footer-note">Prototype: koneksi antar pemain lewat broker peer publik gratis (PeerJS Cloud), tanpa server sendiri. Dua pemain harus sama-sama online internet.</p>
+      </section>
+
+      <!-- LOBBY -->
+      <section id="screen-lobby" class="hidden">
+        <p class="lobby-label">Kode Room</p>
+        <p class="room-code mono" id="lobby-code">----</p>
+        <p class="lobby-status"><span class="dot" id="lobby-dot"></span><span id="lobby-text">Menunggu lawan...</span></p>
+        <button class="btn-ghost" id="btn-leave-lobby">Batal</button>
+      </section>
+
+      <!-- GAME -->
+      <section id="screen-game" class="hidden">
+        <div class="scorebar">
+          <div class="score me">
+            <div class="who">Kamu</div>
+            <div class="coins"><span id="coins-me">100</span> <small>koin</small></div>
+          </div>
+          <div class="score">
+            <div class="who">Lawan</div>
+            <div class="coins"><span id="coins-opp">100</span> <small>koin</small></div>
+          </div>
+        </div>
+
+        <p class="round-label" id="round-label">Ronde 1 dari 7</p>
+        <p class="pot-label" id="pot-label"></p>
+
+        <div class="phase-area" id="phase-area">
+          <div class="phase-big" id="phase-big">Pasang taruhan</div>
+          <div class="phase-sub" id="phase-sub">Pilih jumlah taruhanmu. Lawan tidak bisa lihat.</div>
+        </div>
+
+        <div id="bet-zone">
+          <div class="bet-row" id="bet-row"></div>
+          <p class="bet-status" id="bet-status"></p>
+        </div>
+
+        <button class="tap-btn hidden" id="btn-tap">TAP</button>
+        <button class="fake-btn hidden" id="btn-fake">Sinyal Palsu (sisa 1)</button>
+      </section>
+
+      <!-- MATCH END -->
+      <section id="screen-end" class="hidden">
+        <p class="end-banner" id="end-banner">Kamu Menang</p>
+        <p class="end-sub" id="end-sub"></p>
+        <div class="end-actions">
+          <button class="btn-primary" id="btn-rematch">Rematch</button>
+          <button class="btn-ghost" id="btn-home-end">Ke Beranda</button>
+        </div>
+      </section>
+
+      <!-- DISCONNECTED -->
+      <section id="screen-lost" class="hidden">
+        <p class="end-banner lose">Lawan Terputus</p>
+        <p class="end-sub">Koneksi ke lawan putus, pertandingan berhenti.</p>
+        <div class="end-actions">
+          <button class="btn-primary" id="btn-home-lost">Ke Beranda</button>
+        </div>
+      </section>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script>
+      (function () {
+        'use strict';
+
+        var PREFIX = 'duelnekat-v1-';
+        var MAX_ROUNDS = 7;
+        var START_COINS = 100;
+        var BETS = [10, 20, 30];
+        var CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+        // ---------- DOM ----------
+        function $(id) { return document.getElementById(id); }
+        var screens = {
+          home: $('screen-home'), lobby: $('screen-lobby'),
+          game: $('screen-game'), end: $('screen-end'), lost: $('screen-lost')
+        };
+        function show(name) {
+          Object.keys(screens).forEach(function (k) {
+            screens[k].classList.toggle('hidden', k !== name);
+          });
+        }
+        function homeMsg(text, kind) {
+          var el = $('home-msg');
+          el.textContent = text || '';
+          el.className = 'msg' + (kind ? ' ' + kind : '');
+        }
+
+        // ---------- PeerJS availability ----------
+        if (typeof Peer === 'undefined') {
+          homeMsg('Gagal memuat library koneksi (PeerJS). Cek internet kamu lalu muat ulang halaman ini.', 'error');
+          $('btn-create').disabled = true;
+          $('btn-join').disabled = true;
+          return;
+        }
+
+        // ---------- Session state ----------
+        var peer = null;
+        var conn = null;
+        var role = null; // 'host' | 'guest'
+        var roomCode = '';
+        var connected = false;
+        var joinTimer = null;
+        var createAttempts = 0;
+
+        // ---------- Host authoritative game state ----------
+        var G = null;
+        function freshGame() {
+          return {
+            phase: 'betting', // betting | wait | signal | result | ended
+            round: 1,
+            coins: { host: START_COINS, guest: START_COINS },
+            bets: { host: null, guest: null },
+            fakeLeft: { host: 1, guest: 1 },
+            fakeUntil: { host: 0, guest: 0 }, // timestamp: fake flash active ON this player
+            signalAt: 0,
+            signalTimer: null,
+            resultTimer: null,
+            result: null, // {winner, loser, reason, reactionMs, amount}
+            matchWinner: null // 'host' | 'guest' | 'draw'
+          };
+        }
+
+        // ---------- Helpers ----------
+        function genCode() {
+          var s = '';
+          for (var i = 0; i < 4; i++) s += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+          return s;
+        }
+        function other(r) { return r === 'host' ? 'guest' : 'host'; }
+        function clampBet(amount, coins) {
+          if (amount > coins) amount = coins;
+          if (amount < 1) amount = coins;
+          return amount;
+        }
+
+        function cleanupPeer() {
+          if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
+          if (G) {
+            if (G.signalTimer) clearTimeout(G.signalTimer);
+            if (G.resultTimer) clearTimeout(G.resultTimer);
+          }
+          try { if (conn) conn.close(); } catch (e) {}
+          try { if (peer) peer.destroy(); } catch (e) {}
+          peer = null; conn = null; connected = false; role = null;
+        }
+
+        function goHome() {
+          cleanupPeer();
+          G = null;
+          homeMsg('');
+          show('home');
+        }
+
+        function onOpponentGone() {
+          if (!connected) return;
+          connected = false;
+          if (G) {
+            if (G.signalTimer) clearTimeout(G.signalTimer);
+            if (G.resultTimer) clearTimeout(G.resultTimer);
+          }
+          show('lost');
+        }
+
+        // ================= HOST =================
+        function createRoom() {
+          cleanupPeer();
+          createAttempts = 0;
+          homeMsg('Bikin room...', 'info');
+          tryCreate();
+        }
+
+        function tryCreate() {
+          createAttempts++;
+          roomCode = genCode();
+          role = 'host';
+          peer = new Peer(PREFIX + roomCode);
+          peer.on('open', function () {
+            $('lobby-code').textContent = roomCode;
+            $('lobby-dot').className = 'dot';
+            $('lobby-text').textContent = 'Menunggu lawan... kasih kode ini ke temanmu.';
+            show('lobby');
+          });
+          peer.on('connection', function (c) {
+            if (conn && conn.open) { try { c.close(); } catch (e) {} return; }
+            conn = c;
+            wireConn();
+          });
+          peer.on('error', function (err) {
+            if (err.type === 'unavailable-id') {
+              try { peer.destroy(); } catch (e) {}
+              if (createAttempts < 6) { tryCreate(); return; }
+              role = null;
+              homeMsg('Kode room selalu bentrok. Coba lagi sebentar.', 'error');
+              show('home');
+              return;
+            }
+            if (err.type === 'network' || err.type === 'server-error') {
+              homeMsg('Gagal terhubung ke broker. Cek internet kamu lalu coba lagi.', 'error');
+            }
+          });
+          peer.on('disconnected', function () { /* lobby stage: ignore */ });
+        }
+
+        // ================= GUEST =================
+        function joinRoom() {
+          var code = $('input-code').value.trim().toUpperCase();
+          if (code.length !== 4) {
+            homeMsg('Masukkan kode room 4 karakter dari temanmu.', 'error');
+            return;
+          }
+          cleanupPeer();
+          roomCode = code;
+          role = 'guest';
+          homeMsg('Menyambung ke room ' + code + '...', 'info');
+          peer = new Peer();
+          peer.on('open', function () {
+            conn = peer.connect(PREFIX + code, { reliable: true });
+            wireConn();
+            joinTimer = setTimeout(function () {
+              if (!connected) {
+                cleanupPeer();
+                homeMsg('Room tidak ditemukan. Cek lagi kodenya, atau room-nya belum dibuat.', 'error');
+                show('home');
+              }
+            }, 9000);
+          });
+          peer.on('error', function (err) {
+            if (err.type === 'peer-unavailable') {
+              if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
+              cleanupPeer();
+              homeMsg('Room tidak ditemukan. Cek lagi kodenya, atau room-nya belum dibuat.', 'error');
+              show('home');
+            } else if (err.type === 'network' || err.type === 'server-error') {
+              homeMsg('Gagal terhubung ke broker. Cek internet kamu lalu coba lagi.', 'error');
+            }
+          });
+        }
+
+        // ================= CONNECTION =================
+        function wireConn() {
+          conn.on('open', function () {
+            connected = true;
+            if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
+            if (role === 'host') {
+              $('lobby-dot').className = 'dot on';
+              $('lobby-text').textContent = 'Lawan terhubung. Permainan dimulai...';
+              G = freshGame();
+              setTimeout(function () { if (connected) { show('game'); broadcastState(); } }, 600);
+            } else {
+              show('game');
+              renderWaitingForState();
+            }
+          });
+          conn.on('data', function (data) {
+            if (!data || typeof data !== 'object') return;
+            if (role === 'host') hostOnAction(data);
+            else guestOnState(data);
+          });
+          conn.on('close', onOpponentGone);
+          conn.on('error', onOpponentGone);
+        }
+
+        function send(obj) {
+          if (conn && conn.open) { try { conn.send(obj); } catch (e) {} }
+        }
+
+        // ================= HOST GAME LOGIC =================
+        function broadcastState() {
+          if (!G) return;
+          var view = {
+            type: 'state',
+            phase: G.phase,
+            round: G.round,
+            maxRounds: MAX_ROUNDS,
+            coins: { host: G.coins.host, guest: G.coins.guest },
+            hasBet: { host: G.bets.host !== null, guest: G.bets.guest !== null },
+            bets: (G.phase === 'result' || G.phase === 'ended')
+              ? { host: G.bets.host, guest: G.bets.guest } : null,
+            pot: (G.bets.host || 0) + (G.bets.guest || 0),
+            fakeLeft: { host: G.fakeLeft.host, guest: G.fakeLeft.guest },
+            result: G.result,
+            matchWinner: G.matchWinner
+          };
+          send(view);
+          renderState(view);
+        }
+
+        function hostOnAction(data) {
+          if (!G) return;
+          if (data.type === 'bet') hostBet('guest', data.amount);
+          else if (data.type === 'tap') hostTap('guest', data.reactionMs);
+          else if (data.type === 'fake') hostFake('guest');
+          else if (data.type === 'rematch') hostRematch();
+        }
+
+        function hostBet(who, amount) {
+          if (!G || G.phase !== 'betting' || G.bets[who] !== null) return;
+          G.bets[who] = clampBet(parseInt(amount, 10) || 10, G.coins[who]);
+          if (G.bets.host !== null && G.bets.guest !== null) startWait();
+          else broadcastState();
+        }
+
+        function startWait() {
+          G.phase = 'wait';
+          G.signalAt = 0;
+          broadcastState();
+          var delay = 2000 + Math.random() * 4000;
+          G.signalTimer = setTimeout(function () {
+            if (!G || G.phase !== 'wait') return;
+            G.phase = 'signal';
+            G.signalAt = Date.now();
+            broadcastState();
+          }, delay);
+        }
+
+        function hostFake(who) {
+          if (!G || G.phase !== 'wait') return;
+          if (G.fakeLeft[who] <= 0) return;
+          G.fakeLeft[who]--;
+          var target = other(who);
+          G.fakeUntil[target] = Date.now() + 900; // 600ms flash + latency grace
+          if (target === 'guest') send({ type: 'fakeFlash' });
+          else showFakeFlashLocal();
+          broadcastState();
+        }
+
+        function hostTap(who, reactionMs) {
+          if (!G) return;
+          if (G.phase === 'wait') {
+            // False start (possibly fooled by a fake signal)
+            var fooled = Date.now() <= (G.fakeUntil[who] || 0);
+            endRound(other(who), who, fooled ? 'fake' : 'false', null);
+          } else if (G.phase === 'signal') {
+            var ms = null;
+            var rmsNum = Number(reactionMs);
+            if (reactionMs !== null && reactionMs !== undefined && isFinite(rmsNum) && rmsNum >= 0) ms = Math.round(rmsNum);
+            else if (who === 'host') ms = Date.now() - G.signalAt;
+            endRound(who, other(who), 'fast', ms);
+          }
+        }
+
+        function endRound(winner, loser, reason, reactionMs) {
+          if (G.signalTimer) { clearTimeout(G.signalTimer); G.signalTimer = null; }
+          var amount;
+          if (reason === 'fast') amount = G.bets[loser] || 0;
+          else amount = G.bets[loser] || 0; // false starter loses their own bet
+          G.coins[loser] -= amount;
+          G.coins[winner] += amount;
+          if (G.coins[loser] < 0) G.coins[loser] = 0;
+          G.result = { winner: winner, loser: loser, reason: reason, reactionMs: reactionMs, amount: amount };
+          // Match end check
+          if (G.coins.host <= 0) G.matchWinner = 'guest';
+          else if (G.coins.guest <= 0) G.matchWinner = 'host';
+          else if (G.round >= MAX_ROUNDS) {
+            if (G.coins.host > G.coins.guest) G.matchWinner = 'host';
+            else if (G.coins.guest > G.coins.host) G.matchWinner = 'guest';
+            else G.matchWinner = 'draw';
+          }
+          G.phase = 'result';
+          broadcastState();
+          G.resultTimer = setTimeout(function () {
+            if (!G) return;
+            if (G.matchWinner) {
+              G.phase = 'ended';
+              broadcastState();
+            } else {
+              G.round++;
+              G.bets = { host: null, guest: null };
+              G.fakeUntil = { host: 0, guest: 0 };
+              G.result = null;
+              G.phase = 'betting';
+              broadcastState();
+            }
+          }, 3500);
+        }
+
+        function hostRematch() {
+          if (!G) return;
+          if (G.signalTimer) clearTimeout(G.signalTimer);
+          if (G.resultTimer) clearTimeout(G.resultTimer);
+          G = freshGame();
+          show('game');
+          broadcastState();
+        }
+
+        // ================= GUEST =================
+        var guestSignalSeenAt = 0;
+        var lastPhase = '';
+
+        function numOr(v, fallback) {
+          var n = Number(v);
+          return isFinite(n) ? n : fallback;
+        }
+
+        // Peer messages are untrusted input: coerce every field before use.
+        function sanitizeState(s) {
+          var phases = ['betting', 'wait', 'signal', 'result', 'ended'];
+          if (phases.indexOf(s.phase) === -1) return null;
+          var out = {
+            type: 'state',
+            phase: s.phase,
+            round: numOr(s.round, 1),
+            maxRounds: numOr(s.maxRounds, MAX_ROUNDS),
+            coins: {
+              host: numOr(s.coins && s.coins.host, 0),
+              guest: numOr(s.coins && s.coins.guest, 0)
+            },
+            hasBet: {
+              host: !!(s.hasBet && s.hasBet.host),
+              guest: !!(s.hasBet && s.hasBet.guest)
+            },
+            bets: null,
+            pot: numOr(s.pot, 0),
+            fakeLeft: {
+              host: numOr(s.fakeLeft && s.fakeLeft.host, 0),
+              guest: numOr(s.fakeLeft && s.fakeLeft.guest, 0)
+            },
+            result: null,
+            matchWinner: ['host', 'guest', 'draw'].indexOf(s.matchWinner) !== -1 ? s.matchWinner : null
+          };
+          if (s.bets) {
+            out.bets = {
+              host: numOr(s.bets.host, 0),
+              guest: numOr(s.bets.guest, 0)
+            };
+          }
+          if (s.result) {
+            out.result = {
+              winner: s.result.winner === 'guest' ? 'guest' : 'host',
+              loser: s.result.loser === 'guest' ? 'guest' : 'host',
+              reason: ['fast', 'false', 'fake'].indexOf(s.result.reason) !== -1 ? s.result.reason : 'fast',
+              reactionMs: s.result.reactionMs === null || s.result.reactionMs === undefined
+                ? null : numOr(s.result.reactionMs, null),
+              amount: numOr(s.result.amount, 0)
+            };
+          }
+          return out;
+        }
+
+        function guestOnState(data) {
+          if (data.type === 'fakeFlash') { showFakeFlashLocal(); return; }
+          if (data.type !== 'state') return;
+          data = sanitizeState(data);
+          if (!data) return;
+          if (data.phase === 'signal' && lastPhase !== 'signal') {
+            guestSignalSeenAt = Date.now();
+          }
+          lastPhase = data.phase;
+          renderState(data);
+        }
+
+        function renderWaitingForState() {
+          $('phase-big').textContent = 'Terhubung';
+          $('phase-big').className = 'phase-big';
+          $('phase-sub').textContent = 'Menunggu permainan dimulai...';
+        }
+
+        // ================= RENDER (both roles) =================
+        var myBet = null; // local picked bet (for highlight), reset each betting phase
+        var renderedPhase = '';
+
+        function showFakeFlashLocal() {
+          var area = $('phase-area');
+          var big = $('phase-big');
+          if (!G && role === 'guest') { /* guest uses lastPhase */ }
+          var phaseNow = (role === 'host' && G) ? G.phase : lastPhase;
+          if (phaseNow !== 'wait') return;
+          area.classList.add('fake-on');
+          big.textContent = 'SEKARANG?';
+          big.className = 'phase-big fake';
+          setTimeout(function () {
+            area.classList.remove('fake-on');
+            // restore wait text if still waiting
+            var p = (role === 'host' && G) ? G.phase : lastPhase;
+            if (p === 'wait') {
+              big.textContent = 'TAHAN...';
+              big.className = 'phase-big';
+            }
+          }, 600);
+        }
+
+        function renderState(s) {
+          if (s.phase === 'ended') { renderEnd(s); return; }
+          show('game');
+          var me = role, opp = other(role);
+          $('coins-me').textContent = s.coins[me];
+          $('coins-opp').textContent = s.coins[opp];
+          $('round-label').textContent = 'Ronde ' + s.round + ' dari ' + s.maxRounds;
+
+          var area = $('phase-area');
+          var big = $('phase-big');
+          var sub = $('phase-sub');
+          var betZone = $('bet-zone');
+          var tapBtn = $('btn-tap');
+          var fakeBtn = $('btn-fake');
+
+          area.classList.remove('signal-on');
+          if (s.phase !== renderedPhase) {
+            renderedPhase = s.phase;
+            if (s.phase === 'betting') myBet = null;
+          }
+
+          if (s.phase === 'betting') {
+            $('pot-label').textContent = '';
+            big.textContent = 'Pasang taruhan';
+            big.className = 'phase-big';
+            sub.textContent = 'Pilih jumlah taruhanmu. Lawan tidak bisa lihat pilihanmu.';
+            betZone.classList.remove('hidden');
+            tapBtn.classList.add('hidden');
+            fakeBtn.classList.add('hidden');
+            renderBetButtons(s.coins[me], s.hasBet[me]);
+            $('bet-status').textContent =
+              s.hasBet[me]
+                ? (s.hasBet[opp] ? 'Taruhan terkunci. Siap duel...' : 'Taruhanmu terkunci. Menunggu lawan...')
+                : (s.hasBet[opp] ? 'Lawan sudah pasang taruhan. Giliranmu.' : '');
+          }
+          else if (s.phase === 'wait') {
+            $('pot-label').textContent = 'Pot: ' + s.pot + ' koin';
+            big.textContent = 'TAHAN...';
+            big.className = 'phase-big';
+            sub.textContent = 'Jangan tap sebelum sinyal hijau muncul. Tap duluan, taruhanmu hangus.';
+            betZone.classList.add('hidden');
+            tapBtn.classList.remove('hidden');
+            tapBtn.className = 'tap-btn armed';
+            tapBtn.disabled = false;
+            renderFakeBtn(s.fakeLeft[me], true);
+          }
+          else if (s.phase === 'signal') {
+            $('pot-label').textContent = 'Pot: ' + s.pot + ' koin';
+            big.textContent = 'SEKARANG!';
+            big.className = 'phase-big green';
+            sub.textContent = 'Tap secepatnya!';
+            area.classList.add('signal-on');
+            betZone.classList.add('hidden');
+            tapBtn.classList.remove('hidden');
+            tapBtn.className = 'tap-btn live';
+            tapBtn.disabled = false;
+            renderFakeBtn(s.fakeLeft[me], false);
+            if (navigator.vibrate) { try { navigator.vibrate(80); } catch (e) {} }
+          }
+          else if (s.phase === 'result') {
+            $('pot-label').textContent = '';
+            betZone.classList.add('hidden');
+            tapBtn.classList.remove('hidden');
+            tapBtn.className = 'tap-btn';
+            tapBtn.disabled = true;
+            fakeBtn.classList.add('hidden');
+            renderResultText(s, me, opp, big, sub);
+          }
+        }
+
+        function renderBetButtons(myCoins, alreadyBet) {
+          var row = $('bet-row');
+          row.innerHTML = '';
+          var options = BETS.filter(function (b) { return b <= myCoins; });
+          if (options.length === 0) options = [myCoins];
+          options.forEach(function (amt) {
+            var b = document.createElement('button');
+            b.className = 'bet-btn' + (myBet === amt ? ' picked' : '');
+            b.innerHTML = amt + '<small>koin</small>';
+            b.disabled = alreadyBet;
+            if (myBet === amt) b.classList.add('picked');
+            b.addEventListener('click', function () {
+              myBet = amt;
+              doBet(amt);
+            });
+            row.appendChild(b);
+          });
+        }
+
+        function renderFakeBtn(left, enabledPhase) {
+          var fakeBtn = $('btn-fake');
+          fakeBtn.classList.remove('hidden');
+          fakeBtn.textContent = 'Sinyal Palsu (sisa ' + left + ')';
+          fakeBtn.disabled = !enabledPhase || left <= 0;
+        }
+
+        function renderResultText(s, me, opp, big, sub) {
+          var r = s.result;
+          if (!r) { big.textContent = '...'; sub.textContent = ''; return; }
+          var iWon = r.winner === me;
+          var betMe = s.bets ? s.bets[me] : null;
+          var betOpp = s.bets ? s.bets[opp] : null;
+          var betLine = (betMe !== null && betOpp !== null)
+            ? 'Taruhan: kamu ' + betMe + ' vs lawan ' + betOpp + '. ' : '';
+          if (r.reason === 'fast') {
+            if (iWon) {
+              big.textContent = 'Kamu Tercepat!';
+              big.className = 'phase-big green';
+              sub.innerHTML = betLine + 'Reaksi ' + (r.reactionMs !== null ? '<b>' + r.reactionMs + ' ms</b>. ' : '') + 'Kamu menang <b>' + r.amount + ' koin</b>.';
+            } else {
+              big.textContent = 'Lawan Lebih Cepat';
+              big.className = 'phase-big red';
+              sub.innerHTML = betLine + 'Reaksi lawan ' + (r.reactionMs !== null ? '<b>' + r.reactionMs + ' ms</b>. ' : '') + 'Kamu kehilangan <b>' + r.amount + ' koin</b>.';
+            }
+          } else {
+            var fooled = r.reason === 'fake';
+            if (iWon) {
+              big.textContent = fooled ? 'Lawan Kena Tipu!' : 'Lawan Kecepetan Tap';
+              big.className = 'phase-big green';
+              sub.innerHTML = betLine + (fooled
+                ? 'Lawan tap gara-gara sinyal palsu. Kamu menang <b>' + r.amount + ' koin</b>.'
+                : 'Lawan tap sebelum sinyal. Kamu menang <b>' + r.amount + ' koin</b>.');
+            } else {
+              big.textContent = fooled ? 'Kamu Kena Sinyal Palsu!' : 'Kamu Kecepetan Tap';
+              big.className = 'phase-big red';
+              sub.innerHTML = betLine + (fooled
+                ? 'Itu bukan sinyal asli. Kamu kehilangan <b>' + r.amount + ' koin</b>.'
+                : 'Kamu tap sebelum sinyal muncul. Kamu kehilangan <b>' + r.amount + ' koin</b>.');
+            }
+          }
+          sub.innerHTML += s.matchWinner
+            ? ' Pertandingan selesai, hasil akhir sebentar lagi...'
+            : ' Ronde berikutnya mulai sebentar lagi...';
+        }
+
+        function renderEnd(s) {
+          var me = role;
+          var banner = $('end-banner');
+          var myCoins = s.coins[me];
+          var oppCoins = s.coins[other(me)];
+          if (s.matchWinner === 'draw') {
+            banner.textContent = 'Seri!';
+            banner.className = 'end-banner';
+          } else if (s.matchWinner === me) {
+            banner.textContent = 'Kamu Menang!';
+            banner.className = 'end-banner win';
+          } else {
+            banner.textContent = 'Kamu Kalah';
+            banner.className = 'end-banner lose';
+          }
+          $('end-sub').textContent = 'Koin akhir: kamu ' + myCoins + ' vs lawan ' + oppCoins + ', dari ' + s.round + ' ronde.';
+          show('end');
+        }
+
+        // ================= ACTIONS =================
+        function doBet(amount) {
+          if (role === 'host') hostBet('host', amount);
+          else send({ type: 'bet', amount: amount });
+          // optimistic highlight
+          var btns = $('bet-row').querySelectorAll('.bet-btn');
+          btns.forEach(function (b) { b.disabled = true; });
+          $('bet-status').textContent = 'Taruhanmu terkunci. Menunggu lawan...';
+        }
+
+        function doTap() {
+          if (role === 'host') {
+            var ms = (G && G.phase === 'signal') ? Date.now() - G.signalAt : null;
+            hostTap('host', ms);
+          } else {
+            var rms = null;
+            if (lastPhase === 'signal' && guestSignalSeenAt) rms = Date.now() - guestSignalSeenAt;
+            send({ type: 'tap', reactionMs: rms });
+            $('btn-tap').disabled = true;
+          }
+        }
+
+        function doFake() {
+          if (role === 'host') hostFake('host');
+          else {
+            send({ type: 'fake' });
+            $('btn-fake').disabled = true;
+          }
+        }
+
+        function doRematch() {
+          if (role === 'host') hostRematch();
+          else {
+            send({ type: 'rematch' });
+            $('end-sub').textContent = 'Menunggu host memulai rematch...';
+          }
+        }
+
+        // ================= WIRING =================
+        $('btn-create').addEventListener('click', createRoom);
+        $('btn-join').addEventListener('click', joinRoom);
+        $('input-code').addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') joinRoom();
+        });
+        $('input-code').addEventListener('input', function (e) {
+          e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        });
+        $('btn-leave-lobby').addEventListener('click', goHome);
+        $('btn-tap').addEventListener('click', doTap);
+        $('btn-fake').addEventListener('click', doFake);
+        $('btn-rematch').addEventListener('click', doRematch);
+        $('btn-home-end').addEventListener('click', goHome);
+        $('btn-home-lost').addEventListener('click', goHome);
+
+        show('home');
+      })();
+    </script>
+  </body>
+</html>
